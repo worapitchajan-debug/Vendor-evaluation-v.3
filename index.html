@@ -1,0 +1,719 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Evaluation Portal - ระบบรวมแบบประเมินผู้ขาย</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Sarabun -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            chalk: '#E1FEFE',
+                            soft: '#E1EFEF',
+                            cyan: '#E0FCFC',
+                            muted: '#E0E5E0',
+                            lavender: '#F3D5F5',
+                            dark: '#2D3748',
+                            primary: '#0D9488',
+                            hover: '#0F766E'
+                        }
+                    },
+                    fontFamily: {
+                        prompt: ['Prompt', 'sans-serif'],
+                        sarabun: ['Sarabun', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Prompt', 'Sarabun', sans-serif; background-color: #f8fafc; }
+        .banner-card { transition: all 0.25s ease-in-out; }
+        .banner-card:hover { transform: translateY(-3px); }
+        .bg-custom-gradient { background: linear-gradient(135deg, #E1FEFE 0%, #E0FCFC 50%, #F3D5F5 100%); }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col relative">
+
+    <!-- LOGIN GATE (BLOCKS ENTIRE SCREEN BEFORE LOGIN) -->
+    <div id="login-gate" class="fixed inset-0 z-[100] bg-slate-900/90 backdrop-blur-md flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl border border-slate-100 relative">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-teal-50 text-brand-primary rounded-2xl flex items-center justify-center mx-auto mb-3 text-2xl shadow-inner">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2 class="text-2xl font-bold text-slate-800">เข้าสู่ระบบใช้งาน</h2>
+                <p class="text-xs text-slate-500 mt-1">กรุณากรอก Username และ Password เพื่อเข้าสู่ระบบ</p>
+            </div>
+
+            <form onsubmit="handleLoginGate(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Username (รหัสผู้ใช้)</label>
+                    <input type="text" id="gate-username" placeholder="เช่น 017668" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/50">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Password (รหัสผ่าน)</label>
+                    <input type="password" id="gate-password" placeholder="••••••••" required class="w-full px-4 py-3 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-primary/50">
+                </div>
+                <p id="gate-error" class="text-xs text-rose-500 font-semibold hidden text-center"></p>
+                <button type="submit" class="w-full bg-brand-primary hover:bg-brand-hover text-white py-3.5 rounded-xl font-semibold text-sm transition-all shadow-md">
+                    เข้าสู่ระบบ <i class="fa-solid fa-right-to-bracket ml-1"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MAIN APP WRAPPER (HIDDEN UNTIL LOGIN) -->
+    <div id="app-content" class="hidden flex-col min-h-screen">
+        
+        <!-- NAVIGATION BAR -->
+        <nav class="bg-white/90 backdrop-blur-md sticky top-0 z-40 border-b border-slate-200">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div class="flex justify-between h-20 items-center">
+                    <!-- Logo -->
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-brand-primary text-white flex items-center justify-center font-bold text-xl shadow-md">
+                            <i class="fa-solid fa-clipboard-check"></i>
+                        </div>
+                        <div>
+                            <span class="text-xl font-bold text-slate-800 tracking-tight block">Poulls Evaluation</span>
+                            <span class="text-xs text-slate-500 font-normal">ระบบรวมแบบประเมินผู้ขาย</span>
+                        </div>
+                    </div>
+
+                    <!-- Navigation Links -->
+                    <div class="hidden md:flex items-center gap-2">
+                        <button onclick="switchTab('home')" id="nav-home" class="px-4 py-2 rounded-full font-medium text-sm transition-all bg-brand-soft text-brand-primary">
+                            <i class="fa-solid fa-house mr-1"></i> หน้าหลัก & Banners
+                        </button>
+                        <button onclick="switchTab('tasks')" id="nav-tasks" class="px-4 py-2 rounded-full font-medium text-sm transition-all text-slate-600 hover:bg-slate-100">
+                            <i class="fa-solid fa-list-check mr-1"></i> สิ่งที่ท่านต้องประเมิน
+                        </button>
+                        <button onclick="switchTab('matrix')" id="nav-matrix" class="px-4 py-2 rounded-full font-medium text-sm transition-all text-slate-600 hover:bg-slate-100">
+                            <i class="fa-solid fa-table-cells mr-1"></i> ตารางสรุปการประเมิน
+                        </button>
+                        <button onclick="switchTab('admin')" id="nav-admin" class="hidden px-4 py-2 rounded-full font-medium text-sm transition-all text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200">
+                            <i class="fa-solid fa-user-gear mr-1"></i> จัดการระบบ (Admin)
+                        </button>
+                    </div>
+
+                    <!-- User Profile & Logout -->
+                    <div class="flex items-center gap-3">
+                        <div class="flex items-center gap-2 bg-slate-100 px-3.5 py-1.5 rounded-full border border-slate-200">
+                            <div class="w-7 h-7 rounded-full bg-brand-primary text-white text-xs flex items-center justify-center font-bold" id="user-avatar">U</div>
+                            <span id="user-display-name" class="text-xs font-semibold text-slate-700"></span>
+                            <span id="admin-tag" class="hidden text-[10px] bg-purple-200 text-purple-800 font-bold px-1.5 py-0.5 rounded">Admin</span>
+                        </div>
+                        <button onclick="handleLogout()" class="bg-slate-100 hover:bg-rose-50 text-slate-600 hover:text-rose-600 px-4 py-2 rounded-full font-medium text-xs transition-all border border-slate-200">
+                            <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <!-- MAIN CONTAINER -->
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+            <!-- TAB 1: HOME & 7 BANNERS -->
+            <div id="tab-home" class="space-y-8">
+                <div class="rounded-3xl p-8 md:p-12 bg-custom-gradient border border-white/60 shadow-sm relative overflow-hidden">
+                    <div class="max-w-2xl relative z-10">
+                        <span class="inline-block bg-white/80 backdrop-blur-sm text-slate-700 text-xs font-bold px-3 py-1.5 rounded-full mb-4 shadow-sm">
+                            <i class="fa-solid fa-shield-halved text-brand-primary mr-1"></i> Quality Assurance 2026
+                        </span>
+                        <h1 class="text-3xl md:text-5xl font-bold text-slate-900 leading-tight mb-4">
+                            ศูนย์รวมแบบประเมินผู้ขาย <br><span class="text-brand-primary">7 ด้านประเมินหลัก</span>
+                        </h1>
+                        <p class="text-slate-600 text-sm md:text-base mb-6 leading-relaxed">
+                            เลือกทำแบบประเมินผู้ขายจากรายการ Banner ด้านล่าง หรือตรวจสอบรายการงานที่ได้รับมอบหมายได้ที่เมนู "สิ่งที่ท่านต้องประเมิน"
+                        </p>
+                        <div class="flex flex-wrap gap-3">
+                            <button onclick="switchTab('tasks')" class="bg-slate-900 hover:bg-slate-800 text-white px-6 py-3 rounded-full text-sm font-semibold transition-all shadow-md">
+                                เช็คสถานะงานของฉัน <i class="fa-solid fa-arrow-right ml-1"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 7 BANNERS GRID -->
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800 mb-4">หัวข้อแบบประเมินผู้ขาย (7 ด้าน)</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        <!-- Card 1 -->
+                        <a href="https://forms.gle/gf95vimpzoW4FBN5A" target="_blank" rel="noopener noreferrer" class="banner-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between group">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center font-bold text-lg group-hover:bg-teal-600 group-hover:text-white transition-colors">01</div>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">Google Form</span>
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800 group-hover:text-teal-600 transition-colors mb-2">1. การอบรมผู้ใช้งาน</h3>
+                                <p class="text-xs text-slate-500">แบบประเมินเรื่อง การอบรมผู้ใช้งาน การถ่ายทอดความรู้แก่บุคลากร</p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-teal-600">
+                                <span>เปิดแบบประเมิน</span> <i class="fa-solid fa-up-right-from-square"></i>
+                            </div>
+                        </a>
+
+                        <!-- Card 2 -->
+                        <a href="https://forms.gle/6PGiA1PsEFHFMc716" target="_blank" rel="noopener noreferrer" class="banner-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between group">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-lg group-hover:bg-blue-600 group-hover:text-white transition-colors">02</div>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">Google Form</span>
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800 group-hover:text-blue-600 transition-colors mb-2">2. การส่งสินค้า</h3>
+                                <p class="text-xs text-slate-500">แบบประเมินเรื่อง การตรงต่อเวลา ความถูกต้องของสินค้าและน้ำยา</p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-blue-600">
+                                <span>เปิดแบบประเมิน</span> <i class="fa-solid fa-up-right-from-square"></i>
+                            </div>
+                        </a>
+
+                        <!-- Card 3 -->
+                        <a href="https://forms.gle/ZTFfquhskL1GybiE6" target="_blank" rel="noopener noreferrer" class="banner-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between group">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold text-lg group-hover:bg-indigo-600 group-hover:text-white transition-colors">03</div>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">Google Form</span>
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800 group-hover:text-indigo-600 transition-colors mb-2">3. การติดต่อประสานงาน</h3>
+                                <p class="text-xs text-slate-500">แบบประเมินเรื่อง การติดต่อสื่อสารและการประสานงานกับเจ้าหน้าที่</p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-indigo-600">
+                                <span>เปิดแบบประเมิน</span> <i class="fa-solid fa-up-right-from-square"></i>
+                            </div>
+                        </a>
+
+                        <!-- Card 4 -->
+                        <a href="https://forms.gle/3KGq2usTycYYwTtz9" target="_blank" rel="noopener noreferrer" class="banner-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between group">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold text-lg group-hover:bg-amber-600 group-hover:text-white transition-colors">04</div>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">Google Form</span>
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800 group-hover:text-amber-600 transition-colors mb-2">4. ความพึงพอใจรับบริการ</h3>
+                                <p class="text-xs text-slate-500">แบบประเมินเรื่อง ความพึงพอใจในภาพรวมการรับบริการจากผู้ขาย</p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-amber-600">
+                                <span>เปิดแบบประเมิน</span> <i class="fa-solid fa-up-right-from-square"></i>
+                            </div>
+                        </a>
+
+                        <!-- Card 5 (FIXED LINK) -->
+                        <a href="https://forms.gle/1sEmWDiKNLmbFNAO9" target="_blank" rel="noopener noreferrer" onclick="window.open('https://forms.gle/1sEmWDiKNLmbFNAO9', '_blank')" class="banner-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between group">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center font-bold text-lg group-hover:bg-purple-600 group-hover:text-white transition-colors">05</div>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">Google Form</span>
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800 group-hover:text-purple-600 transition-colors mb-2">5. ทดสอบและติดตั้งระบบ HIS</h3>
+                                <p class="text-xs text-slate-500">แบบประเมินการติดตั้งและเชื่อมต่อระบบสารสนเทศโรงพยาบาล</p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-purple-600">
+                                <span>เปิดแบบประเมิน (ข้อ 5)</span> <i class="fa-solid fa-up-right-from-square"></i>
+                            </div>
+                        </a>
+
+                        <!-- Card 6 -->
+                        <a href="https://forms.gle/W3L64f15Fdiq6F3N6" target="_blank" rel="noopener noreferrer" class="banner-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between group">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold text-lg group-hover:bg-rose-600 group-hover:text-white transition-colors">06</div>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">Google Form</span>
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800 group-hover:text-rose-600 transition-colors mb-2">6. แก้ไขปัญหาซอฟต์แวร์</h3>
+                                <p class="text-xs text-slate-500">แบบประเมินการแก้ไขปัญหาโปรแกรมสารสนเทศ</p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-rose-600">
+                                <span>เปิดแบบประเมิน</span> <i class="fa-solid fa-up-right-from-square"></i>
+                            </div>
+                        </a>
+
+                        <!-- Card 7 -->
+                        <a href="https://forms.gle/JS62AHSdn2RatydS7" target="_blank" rel="noopener noreferrer" class="banner-card bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col justify-between group md:col-span-2 lg:col-span-1">
+                            <div>
+                                <div class="flex justify-between items-start mb-4">
+                                    <div class="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-lg group-hover:bg-emerald-600 group-hover:text-white transition-colors">07</div>
+                                    <span class="text-xs bg-slate-100 text-slate-600 px-2.5 py-1 rounded-full font-medium">Google Form</span>
+                                </div>
+                                <h3 class="font-bold text-lg text-slate-800 group-hover:text-emerald-600 transition-colors mb-2">7. การบำรุงรักษาเครื่องมือ</h3>
+                                <p class="text-xs text-slate-500">แบบประเมินด้านการบริการบำรุงรักษาเครื่องมือ (PM/Calibrate)</p>
+                            </div>
+                            <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs font-semibold text-emerald-600">
+                                <span>เปิดแบบประเมิน</span> <i class="fa-solid fa-up-right-from-square"></i>
+                            </div>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: MY TASKS & STATUS CHECK -->
+            <div id="tab-tasks" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-xs font-bold text-teal-700 bg-teal-50 px-2.5 py-0.5 rounded-full">สถานะงานประจำปี 2026</span>
+                            <span class="text-xs text-slate-500" id="task-username-label"></span>
+                        </div>
+                        <h2 class="text-2xl font-bold text-slate-800" id="task-user-fullname"></h2>
+                        <p class="text-slate-500 text-xs mt-1">รายการแบบประเมินที่ถูกมอบหมายให้คุณ หากทำประเมินแล้วจะขึ้นสถานะ <b>ติ๊กถูก (ทำแล้ว)</b></p>
+                    </div>
+
+                    <button onclick="renderUserTasksView()" class="bg-brand-soft hover:bg-brand-cyan text-brand-primary border border-teal-200 px-4 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-arrows-rotate"></i> อัปเดตสถานะล่าสุด
+                    </button>
+                </div>
+
+                <!-- Dynamic Task List -->
+                <div id="task-cards-list" class="space-y-4">
+                    <!-- Javascript Will Populate Cards -->
+                </div>
+            </div>
+
+            <!-- TAB 3: MATRIX OVERVIEW -->
+            <div id="tab-matrix" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                    <h2 class="text-xl font-bold text-slate-800 mb-2">ตารางสรุปการมอบหมายแบบประเมิน (8 ผู้ใช้งาน)</h2>
+                    <p class="text-xs text-slate-500 mb-6">สรุปภาระงานการประเมินของผู้ใช้งานแต่ละท่านยึดตามข้อกำหนดระบบ</p>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-700 font-semibold border-b border-slate-200">
+                                    <th class="p-3">Username</th>
+                                    <th class="p-3">ชื่อ-นามสกุล</th>
+                                    <th class="p-3 text-center">ข้อ 1 อบรม</th>
+                                    <th class="p-3 text-center">ข้อ 2 ส่งสินค้า</th>
+                                    <th class="p-3 text-center">ข้อ 3 ติดต่อ</th>
+                                    <th class="p-3 text-center">ข้อ 4 พึงพอใจ</th>
+                                    <th class="p-3 text-center">ข้อ 5 HIS</th>
+                                    <th class="p-3 text-center">ข้อ 6 ซอฟต์แวร์</th>
+                                    <th class="p-3 text-center">ข้อ 7 บำรุงรักษา</th>
+                                </tr>
+                            </thead>
+                            <tbody id="matrix-tbody" class="divide-y divide-slate-100 text-slate-600">
+                                <!-- Populated dynamically -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 4: ADMIN MANAGEMENT PANEL -->
+            <div id="tab-admin" class="hidden space-y-6">
+                <div class="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <span class="text-xs font-bold text-purple-600 bg-purple-50 px-2.5 py-1 rounded-full">Admin Privileges</span>
+                            <h2 class="text-xl font-bold text-slate-800 mt-1">จัดการผู้ใช้งาน & กำหนดหัวข้อประเมิน</h2>
+                        </div>
+                        <button onclick="openAddUserModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-2">
+                            <i class="fa-solid fa-user-plus"></i> เพิ่มผู้ใช้งานใหม่
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs text-left border-collapse">
+                            <thead>
+                                <tr class="bg-purple-50 text-purple-900 font-semibold border-b border-purple-100">
+                                    <th class="p-3">Username</th>
+                                    <th class="p-3">ชื่อ-นามสกุล</th>
+                                    <th class="p-3">Password</th>
+                                    <th class="p-3">สิทธิ์</th>
+                                    <th class="p-3">หัวข้อที่มอบหมาย</th>
+                                    <th class="p-3 text-right">การจัดการ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="admin-user-table" class="divide-y divide-slate-100 text-slate-700">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- FOOTER -->
+        <footer class="bg-white border-t border-slate-200 py-6 mt-12 text-center text-xs text-slate-500">
+            <p>© 2026 Vendor Evaluation Portal | ระบบประเมินผู้ขายและผู้ให้บริการ</p>
+        </footer>
+    </div>
+
+    <!-- ADMIN USER MODAL (ADD / EDIT USER & ASSIGN TOPICS) -->
+    <div id="user-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl relative">
+            <button onclick="closeUserModal()" class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h3 class="text-lg font-bold text-slate-800 mb-4" id="modal-user-title">จัดการข้อมูลผู้ใช้งาน</h3>
+
+            <form onsubmit="handleSaveUser(event)" class="space-y-4 text-xs">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Username</label>
+                        <input type="text" id="modal-username" required class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-slate-700 mb-1">Password</label>
+                        <input type="text" id="modal-password" required class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
+                    </div>
+                </div>
+                <div>
+                    <label class="block font-semibold text-slate-700 mb-1">ชื่อ-นามสกุล</label>
+                    <input type="text" id="modal-fullname" required class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                </div>
+
+                <!-- ASSIGN EVALUATION FORMS CHECKBOXES -->
+                <div class="border-t border-slate-100 pt-3">
+                    <label class="block font-bold text-purple-900 mb-2">กำหนดแบบประเมินที่ต้องทำ (1-7):</label>
+                    <div class="grid grid-cols-1 gap-2 bg-slate-50 p-3 rounded-xl border border-slate-200" id="form-checkboxes">
+                        <label class="flex items-center gap-2"><input type="checkbox" value="1" class="form-assign-cb"> ข้อ 1: การอบรมผู้ใช้งาน</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" value="2" class="form-assign-cb"> ข้อ 2: การส่งสินค้า</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" value="3" class="form-assign-cb"> ข้อ 3: การติดต่อประสานงาน</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" value="4" class="form-assign-cb"> ข้อ 4: ความพึงพอใจรับบริการ</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" value="5" class="form-assign-cb"> ข้อ 5: ทดสอบและติดตั้งระบบ HIS</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" value="6" class="form-assign-cb"> ข้อ 6: การแก้ไขปัญหาซอฟต์แวร์</label>
+                        <label class="flex items-center gap-2"><input type="checkbox" value="7" class="form-assign-cb"> ข้อ 7: การบำรุงรักษาเครื่องมือ</label>
+                    </div>
+                </div>
+
+                <div class="pt-3 flex gap-2">
+                    <button type="button" onclick="closeUserModal()" class="flex-1 bg-slate-100 text-slate-600 py-2.5 rounded-xl font-semibold">ยกเลิก</button>
+                    <button type="submit" class="flex-1 bg-purple-600 text-white py-2.5 rounded-xl font-semibold shadow">บันทึกข้อมูล</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // DEFAULT 8 USERS
+        const INITIAL_USERS = [
+            { username: "017668", name: "สกลธนัท รัตพงษ์", role: "user", password: "017668", assigned: [1,2,3,4,5,6,7] },
+            { username: "012772", name: "ฐิติกร คงจันทร์", role: "user", password: "012772", assigned: [1,2,3,4,5,6,7] },
+            { username: "018896", name: "แพรพรรณ สมณา", role: "user", password: "018896", assigned: [1,2,3,4,5,6,7] },
+            { username: "019215", name: "ชนม์นิภา เชาว์วาทิน", role: "user", password: "019215", assigned: [1,2,3,4,5,6] },
+            { username: "028897", name: "พีรวัส นาคสุข", role: "user", password: "028897", assigned: [1,3,4,5,6] },
+            { username: "029605", name: "ธนัชพร ศรีมี", role: "user", password: "029605", assigned: [1,2,3,4,5,6,7] },
+            { username: "029613", name: "วรพิชชาฐ์ จันทร์เรือง", role: "admin", password: "029613", assigned: [1,2,3,4,5,6,7] },
+            { username: "024098", name: "พศิกา ติรศิริกุล", role: "user", password: "024098", assigned: [1,3,4,5,6] }
+        ];
+
+        // 7 FORMS METADATA
+        const FORMS = {
+            1: { title: "ข้อ 1: การอบรมผู้ใช้งาน", link: "https://forms.gle/gf95vimpzoW4FBN5A" },
+            2: { title: "ข้อ 2: การส่งสินค้า", link: "https://forms.gle/6PGiA1PsEFHFMc716" },
+            3: { title: "ข้อ 3: การติดต่อประสานงานกับเจ้าหน้าที่", link: "https://forms.gle/ZTFfquhskL1GybiE6" },
+            4: { title: "ข้อ 4: ความพึงพอใจในการรับบริการจากผู้ขาย", link: "https://forms.gle/3KGq2usTycYYwTtz9" },
+            5: { title: "ข้อ 5: ทดสอบและติดตั้งระบบเชื่อมต่อ HIS", link: "https://forms.gle/1sEmWDiKNLmbFNAO9" },
+            6: { title: "ข้อ 6: การแก้ไขปัญหาสำหรับโปรแกรมสารสนเทศ", link: "https://forms.gle/W3L64f15Fdiq6F3N6" },
+            7: { title: "ข้อ 7: การให้บริการการบำรุงรักษาเครื่องมือ", link: "https://forms.gle/JS62AHSdn2RatydS7" }
+        };
+
+        let usersList = [];
+        let currentUser = null;
+
+        // INITIALIZE ON LOAD
+        window.addEventListener('DOMContentLoaded', () => {
+            initUsersDB();
+            checkSession();
+        });
+
+        function initUsersDB() {
+            const stored = localStorage.getItem('eval_users_db_v2');
+            if (!stored) {
+                usersList = INITIAL_USERS;
+                localStorage.setItem('eval_users_db_v2', JSON.stringify(usersList));
+            } else {
+                usersList = JSON.parse(stored);
+            }
+        }
+
+        function checkSession() {
+            const activeUser = localStorage.getItem('eval_active_user_v2');
+            if (activeUser) {
+                currentUser = JSON.parse(activeUser);
+                // Sync with latest DB state
+                const fresh = usersList.find(u => u.username === currentUser.username);
+                if(fresh) currentUser = fresh;
+                showAppUI();
+            } else {
+                showLoginGate();
+            }
+        }
+
+        function handleLoginGate(e) {
+            e.preventDefault();
+            const u = document.getElementById('gate-username').value.trim();
+            const p = document.getElementById('gate-password').value.trim();
+
+            const found = usersList.find(x => x.username === u && x.password === p);
+            if (found) {
+                currentUser = found;
+                localStorage.setItem('eval_active_user_v2', JSON.stringify(currentUser));
+                showAppUI();
+                document.getElementById('gate-error').classList.add('hidden');
+            } else {
+                const err = document.getElementById('gate-error');
+                err.innerText = "Username หรือ Password ไม่ถูกต้อง";
+                err.classList.remove('hidden');
+            }
+        }
+
+        function handleLogout() {
+            currentUser = null;
+            localStorage.removeItem('eval_active_user_v2');
+            showLoginGate();
+        }
+
+        function showLoginGate() {
+            document.getElementById('login-gate').classList.remove('hidden');
+            document.getElementById('app-content').classList.add('hidden');
+            document.getElementById('app-content').classList.remove('flex');
+        }
+
+        function showAppUI() {
+            document.getElementById('login-gate').classList.add('hidden');
+            document.getElementById('app-content').classList.remove('hidden');
+            document.getElementById('app-content').classList.add('flex');
+
+            document.getElementById('user-avatar').innerText = currentUser.name.charAt(0);
+            document.getElementById('user-display-name').innerText = currentUser.name;
+
+            if (currentUser.role === 'admin') {
+                document.getElementById('admin-tag').classList.remove('hidden');
+                document.getElementById('nav-admin').classList.remove('hidden');
+            } else {
+                document.getElementById('admin-tag').classList.add('hidden');
+                document.getElementById('nav-admin').classList.add('hidden');
+            }
+
+            switchTab('home');
+            renderMatrixTable();
+        }
+
+        // TAB SWITCHING LOGIC
+        function switchTab(tab) {
+            ['home', 'tasks', 'matrix', 'admin'].forEach(t => {
+                const el = document.getElementById(`tab-${t}`);
+                const navBtn = document.getElementById(`nav-${t}`);
+                if (el) el.classList.add('hidden');
+                if (navBtn) {
+                    navBtn.classList.remove('bg-brand-soft', 'text-brand-primary');
+                    navBtn.classList.add('text-slate-600');
+                }
+            });
+
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            const activeNav = document.getElementById(`nav-${tab}`);
+            if (activeNav) {
+                activeNav.classList.add('bg-brand-soft', 'text-brand-primary');
+                activeNav.classList.remove('text-slate-600');
+            }
+
+            if (tab === 'tasks') renderUserTasksView();
+            if (tab === 'admin') renderAdminTable();
+        }
+
+        // USER TASKS & CHECKMARK STATUS SYSTEM
+        function renderUserTasksView() {
+            document.getElementById('task-username-label').innerText = `Username: ${currentUser.username}`;
+            document.getElementById('task-user-fullname').innerText = `รายการประเมินของคุณ ${currentUser.name}`;
+
+            const container = document.getElementById('task-cards-list');
+            container.innerHTML = '';
+
+            // User's assigned forms
+            const assigned = currentUser.assigned || [1,2,3,4,5,6,7];
+            // User's completed form IDs stored in localStorage
+            const completedList = getCompletedTasksForUser(currentUser.username);
+
+            if (assigned.length === 0) {
+                container.innerHTML = `<div class="p-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200">ท่านไม่มีภาระงานประเมินที่ถูกมอบหมาย</div>`;
+                return;
+            }
+
+            assigned.forEach(formId => {
+                const formMeta = FORMS[formId];
+                const isCompleted = completedList.includes(formId);
+
+                const cardHtml = `
+                    <div class="bg-white rounded-2xl p-6 border ${isCompleted ? 'border-emerald-300 bg-emerald-50/20' : 'border-slate-200'} shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 transition-all">
+                        <div class="space-y-1">
+                            <div class="flex items-center gap-2">
+                                ${isCompleted ? 
+                                    `<span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1 shadow-sm">
+                                        <i class="fa-solid fa-circle-check text-emerald-600"></i> ทำแล้ว (Completed)
+                                     </span>` : 
+                                    `<span class="bg-rose-100 text-rose-700 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                                        <i class="fa-solid fa-clock"></i> ยังไม่ทำ
+                                     </span>`
+                                }
+                            </div>
+                            <h3 class="font-bold text-slate-800 text-base mt-2">${formMeta.title}</h3>
+                            <p class="text-xs text-slate-500">คลิกที่ปุ่มเพื่อเปิด Google Form หรือสลับสถานะทำแล้ว</p>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2">
+                            <a href="${formMeta.link}" target="_blank" onclick="markTaskAsDone(${formId})" class="bg-brand-primary hover:bg-brand-hover text-white px-4 py-2.5 rounded-xl text-xs font-semibold transition-all shadow inline-flex items-center gap-2">
+                                <i class="fa-solid fa-pen-to-square"></i> เปิดทำแบบประเมิน
+                            </a>
+                            <button onclick="toggleTaskStatus(${formId})" class="${isCompleted ? 'bg-slate-200 text-slate-700' : 'bg-emerald-600 text-white'} hover:opacity-90 px-4 py-2.5 rounded-xl text-xs font-semibold transition-all shadow">
+                                ${isCompleted ? 'ยกเลิกสถานะทำแล้ว' : 'ติ๊กว่าทำแล้ว ✔'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.insertAdjacentHTML('beforeend', cardHtml);
+            });
+        }
+
+        function getCompletedTasksForUser(username) {
+            const key = `eval_completed_${username}`;
+            const stored = localStorage.getItem(key);
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function markTaskAsDone(formId) {
+            let list = getCompletedTasksForUser(currentUser.username);
+            if (!list.includes(formId)) {
+                list.push(formId);
+                localStorage.setItem(`eval_completed_${currentUser.username}`, JSON.stringify(list));
+                setTimeout(renderUserTasksView, 500);
+            }
+        }
+
+        function toggleTaskStatus(formId) {
+            let list = getCompletedTasksForUser(currentUser.username);
+            if (list.includes(formId)) {
+                list = list.filter(id => id !== formId);
+            } else {
+                list.push(formId);
+            }
+            localStorage.setItem(`eval_completed_${currentUser.username}`, JSON.stringify(list));
+            renderUserTasksView();
+        }
+
+        // MATRIX TAB
+        function renderMatrixTable() {
+            const tbody = document.getElementById('matrix-tbody');
+            tbody.innerHTML = '';
+
+            usersList.forEach(u => {
+                const assigned = u.assigned || [1,2,3,4,5,6,7];
+                const tr = `
+                    <tr class="${u.role==='admin'?'bg-purple-50/40':''}">
+                        <td class="p-3 font-mono font-bold">${u.username}</td>
+                        <td class="p-3 font-medium">${u.name} ${u.role==='admin'?'<span class="text-[10px] bg-purple-200 text-purple-800 font-bold px-1 rounded">Admin</span>':''}</td>
+                        ${[1,2,3,4,5,6,7].map(fId => `
+                            <td class="p-3 text-center">
+                                ${assigned.includes(fId) ? '<i class="fa-solid fa-check text-teal-600"></i>' : '<span class="text-slate-300">-</span>'}
+                            </td>
+                        `).join('')}
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', tr);
+            });
+        }
+
+        // ADMIN EDIT & ASSIGNMENT LOGIC
+        function renderAdminTable() {
+            const tbody = document.getElementById('admin-user-table');
+            tbody.innerHTML = '';
+
+            usersList.forEach(u => {
+                const assigned = u.assigned || [];
+                const tr = `
+                    <tr>
+                        <td class="p-3 font-mono font-bold">${u.username}</td>
+                        <td class="p-3 font-medium">${u.name}</td>
+                        <td class="p-3 font-mono text-slate-600 bg-slate-50 rounded">${u.password}</td>
+                        <td class="p-3"><span class="${u.role==='admin'?'bg-purple-100 text-purple-800':'bg-slate-100 text-slate-600'} text-[10px] font-bold px-2 py-0.5 rounded">${u.role}</span></td>
+                        <td class="p-3 font-xs text-slate-500">มอบหมาย ${assigned.length} ข้อ (${assigned.join(', ')})</td>
+                        <td class="p-3 text-right">
+                            <button onclick="openEditUserModal('${u.username}')" class="text-xs bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 px-3 py-1.5 rounded-lg font-semibold">
+                                <i class="fa-solid fa-pen-to-square mr-1"></i> แก้ไขข้อมูล & ข้อประเมิน
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', tr);
+            });
+        }
+
+        let editingUsername = null;
+
+        function openAddUserModal() {
+            editingUsername = null;
+            document.getElementById('modal-user-title').innerText = "เพิ่มผู้ใช้งานใหม่";
+            document.getElementById('modal-username').value = "";
+            document.getElementById('modal-username').disabled = false;
+            document.getElementById('modal-fullname').value = "";
+            document.getElementById('modal-password').value = "";
+            
+            // Check all by default
+            document.querySelectorAll('.form-assign-cb').forEach(cb => cb.checked = true);
+            document.getElementById('user-modal').classList.remove('hidden');
+        }
+
+        function openEditUserModal(u) {
+            editingUsername = u;
+            const target = usersList.find(x => x.username === u);
+            document.getElementById('modal-user-title').innerText = `แก้ไขผู้ใช้งาน: ${u}`;
+            document.getElementById('modal-username').value = target.username;
+            document.getElementById('modal-username').disabled = true;
+            document.getElementById('modal-fullname').value = target.name;
+            document.getElementById('modal-password').value = target.password;
+
+            const assigned = target.assigned || [1,2,3,4,5,6,7];
+            document.querySelectorAll('.form-assign-cb').forEach(cb => {
+                cb.checked = assigned.includes(parseInt(cb.value));
+            });
+
+            document.getElementById('user-modal').classList.remove('hidden');
+        }
+
+        function closeUserModal() {
+            document.getElementById('user-modal').classList.add('hidden');
+        }
+
+        function handleSaveUser(e) {
+            e.preventDefault();
+            const uname = document.getElementById('modal-username').value.trim();
+            const fname = document.getElementById('modal-fullname').value.trim();
+            const pass = document.getElementById('modal-password').value.trim();
+
+            const selectedForms = [];
+            document.querySelectorAll('.form-assign-cb:checked').forEach(cb => {
+                selectedForms.push(parseInt(cb.value));
+            });
+
+            if (editingUsername) {
+                const idx = usersList.findIndex(x => x.username === editingUsername);
+                if (idx !== -1) {
+                    usersList[idx].name = fname;
+                    usersList[idx].password = pass;
+                    usersList[idx].assigned = selectedForms;
+                }
+            } else {
+                usersList.push({ username: uname, name: fname, password: pass, role: 'user', assigned: selectedForms });
+            }
+
+            localStorage.setItem('eval_users_db_v2', JSON.stringify(usersList));
+            closeUserModal();
+            renderAdminTable();
+            renderMatrixTable();
+        }
+    </script>
+</body>
+</html>
